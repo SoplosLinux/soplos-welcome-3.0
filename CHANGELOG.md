@@ -2,6 +2,12 @@
 
 All notable changes to Soplos Welcome are documented in this file.
 
+## [3.0.0-3] - 2026-12-07
+
+### Added
+
+- Security: added `limine-btrfs` and `systemd-boot-btrfs` to the Backups family, enabled on Btrfs when the matching boot loader (`limine` or `systemd-boot`) is active, with localized descriptions and boot loader labels in all eight languages.
+
 ## [3.0.0-2] - 2026-11-20
 
 ### Fixed
