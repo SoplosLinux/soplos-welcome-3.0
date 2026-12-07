@@ -25,8 +25,8 @@
     customInstallCmd?: string;
     customUninstallCmd?: string;
     onlyBtrfs?: boolean;
-    /** It only works with GRUB (greyed out with Limine and systemd-boot). */
-    onlyGrub?: boolean;
+    /** Restricts the item to a specific boot loader (greyed out on others). */
+    onlyBootloader?: "grub" | "limine" | "systemd-boot";
     extra?: "clamtk" | "rkhunter";
   }
 
@@ -39,13 +39,21 @@
   let filesystem = "unknown";
   let bootloader = "grub";
 
+  const bootloaderLabelKey: Record<NonNullable<SecurityItem["onlyBootloader"]>, string> = {
+    grub: "security.onlyGrub",
+    limine: "security.onlyLimine",
+    "systemd-boot": "security.onlySystemdBoot",
+  };
+
   const families: Family[] = [
     {
       key: "backups",
       icon: "/assets/icons/security/timeshift.png",
       items: [
         { key: "timeshift", label: "Timeshift", hintKey: "timeshift", icon: "/assets/icons/security/timeshift.png", badgeKey: "recommended", kind: "apt", packages: "timeshift", openCommand: "timeshift-gtk", openPrivileged: true },
-        { key: "grub-btrfs", label: "Grub BTRFS", hintKey: "grubBtrfs", icon: "/assets/icons/security/grub-btrfs.png", kind: "apt", packages: "grub-btrfs", onlyBtrfs: true, onlyGrub: true },
+        { key: "grub-btrfs", label: "Grub BTRFS", hintKey: "grubBtrfs", icon: "/assets/icons/security/grub-btrfs.png", kind: "apt", packages: "grub-btrfs", onlyBtrfs: true, onlyBootloader: "grub" },
+        { key: "limine-btrfs", label: "Limine BTRFS", hintKey: "limineBtrfs", icon: "/assets/icons/security/grub-btrfs.png", kind: "apt", packages: "limine-btrfs", onlyBtrfs: true, onlyBootloader: "limine" },
+        { key: "systemd-boot-btrfs", label: "systemd-boot BTRFS", hintKey: "systemdBootBtrfs", icon: "/assets/icons/security/grub-btrfs.png", kind: "apt", packages: "systemd-boot-btrfs", onlyBtrfs: true, onlyBootloader: "systemd-boot" },
         { key: "deja-dup", label: "Deja Dup", hintKey: "dejaDup", icon: "/assets/icons/security/dejadup.png", kind: "apt", packages: "deja-dup" },
         { key: "btrfs-assistant", label: "BTRFS Assistant", hintKey: "btrfsAssistant", icon: "/assets/icons/security/btrfs-assistant.png", kind: "apt", packages: "btrfs-assistant", onlyBtrfs: true, openCommand: "btrfs-assistant", openPrivileged: true },
       ],
@@ -311,8 +319,8 @@
 
           {#each family.items as item}
             {@const onBtrfs = !item.onlyBtrfs || filesystem === "btrfs"}
-            {@const onGrub = !item.onlyGrub || bootloader === "grub"}
-            {@const wired = onBtrfs && onGrub}
+            {@const onBootloader = !item.onlyBootloader || bootloader === item.onlyBootloader}
+            {@const wired = onBtrfs && onBootloader}
             {@const installed = installedVersion >= 0 && installedMap[item.key]}
             <div
               class="border rounded p-3 transition-colors {wired ? 'border-border' : 'border-border opacity-50'}"
@@ -329,7 +337,7 @@
                 </div>
                 {#if !wired}
                   <span class="text-[0.68rem] px-2 py-0.5 rounded-full bg-surface-2 text-text shrink-0">
-                    {onBtrfs ? $_("security.onlyGrub") : $_("security.notAvailableOn", { values: { fs: filesystem.toUpperCase() } })}
+                    {onBtrfs && item.onlyBootloader ? $_(bootloaderLabelKey[item.onlyBootloader]) : $_("security.notAvailableOn", { values: { fs: filesystem.toUpperCase() } })}
                   </span>
                 {:else}
                   <span
