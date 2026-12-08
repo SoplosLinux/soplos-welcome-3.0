@@ -33,7 +33,7 @@
       packages: "flatpak",
       icon: "/assets/icons/software/flatpak.png",
     },
-    { name: "Snap", packages: "snapd gnome-software-plugin-snap", icon: "/assets/icons/software/snap.png" },
+    { name: "Snap", packages: "snapd", icon: "/assets/icons/software/snap.png" },
     { name: "Bazaar", packages: "flatpak:io.github.kolunmi.Bazaar", icon: "/assets/icons/software/bazaar.png" },
     { name: "Warehouse", packages: "flatpak:io.github.flattool.Warehouse", icon: "/assets/icons/software/warehouse.png" },
     { name: "Easy Flatpak", packages: "flatpak:org.dupot.easyflatpak", icon: "/assets/icons/software/easyflatpak.png" },

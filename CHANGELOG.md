@@ -2,6 +2,12 @@
 
 All notable changes to Soplos Welcome are documented in this file.
 
+## [3.0.0-4] - 2026-12-08
+
+### Fixed
+
+- In the Software page, the Flatpak and Snap tiles no longer pull in extra software center plugins (`gnome-software-plugin-flatpak`, `gnome-software-plugin-snap`, `plasma-discover-backend-flatpak`, `plasma-discover-backend-snap`) across Tyron (Xfce), Boro (GNOME), and Tyson (Plasma). Installing Flatpak or Snap now installs only `flatpak` or `snapd`, avoiding accidental installation of GNOME Software or Discover alongside Soplos Store unless the user explicitly installs them.
+
 ## [3.0.0-3] - 2026-12-07
 
 ### Added
