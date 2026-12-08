@@ -30,12 +30,12 @@
     { name: "Snap Store", packages: "snap:snap-store", icon: "/assets/icons/software/snap-store.png" },
     {
       name: "Flatpak",
-      packages: "flatpak plasma-discover-backend-flatpak",
+      packages: "flatpak",
       icon: "/assets/icons/software/flatpak.png",
     },
     {
       name: "Snap",
-      packages: "snapd plasma-discover-backend-snap",
+      packages: "snapd",
       icon: "/assets/icons/software/snap.png",
     },
     { name: "Bazaar", packages: "flatpak:io.github.kolunmi.Bazaar", icon: "/assets/icons/software/bazaar.png" },
