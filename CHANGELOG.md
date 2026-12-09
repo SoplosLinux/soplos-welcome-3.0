@@ -2,6 +2,12 @@
 
 All notable changes to Soplos Welcome are documented in this file.
 
+## [3.0.0-5] - 2026-12-09
+
+### Fixed
+
+- Virtual machines now keep WebKitGTK's DMA-BUF renderer active and use shared-memory rendering instead of disabling DMA-BUF. This prevents blank or partially painted windows with WebKitGTK 2.54.
+
 ## [3.0.0-4] - 2026-12-08
 
 ### Fixed
