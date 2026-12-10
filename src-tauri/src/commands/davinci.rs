@@ -300,16 +300,14 @@ pub fn run_davinci_gpu_patch() -> u64 {
     start_pkexec_job(DAVINCI_GPU_PATCH_SCRIPT.to_string())
 }
 
-// makeresolvedeb produces a real apt package (named after whatever the
-// downloaded installer identifies itself as, e.g. "resolve" for the free
-// edition or "resolve-studio" for the paid one) — not matched against a
-// single hardcoded name here, since either can be installed depending on
-// what the user downloaded. Found dynamically instead of guessing.
+// makeresolvedeb produces real apt packages: davinci-resolve for the free
+// edition or davinci-resolve-studio for the paid one, each with its -data
+// package. Whichever of them are installed are removed.
 #[tauri::command]
 pub fn uninstall_davinci() -> u64 {
     start_pkexec_job(
         r#"set -e
-PKGS=$(dpkg-query -W -f='${Package}\n' 2>/dev/null | grep -i '^resolve' || true)
+PKGS=$(dpkg-query -W -f='${Package}\n' 2>/dev/null | grep -E '^davinci-resolve(-studio)?(-data)?$' || true)
 if [ -z "$PKGS" ]; then
     echo "No DaVinci Resolve package found installed via apt."
     exit 1
