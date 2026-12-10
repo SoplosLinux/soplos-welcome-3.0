@@ -7,6 +7,7 @@
   import { _ } from "svelte-i18n";
 
   type DesktopKind = "gnome" | "kde" | "xfce";
+  type Bootloader = "grub" | "limine" | "systemd-boot";
 
   interface SoplosTool {
     key: string;
@@ -14,6 +15,8 @@
     icon: string;
     command: string;
     package: string;
+    // Boot loader editors are only usable with their own boot loader.
+    bootloader?: Bootloader;
   }
 
   interface NativeTool {
@@ -33,20 +36,26 @@
     return "xfce";
   }
 
+  const bootEditors: SoplosTool[] = [
+    { key: "grub-editor", label: "GRUB Editor", icon: "/assets/icons/soplos/soplos-grub-editor.png", command: "soplos-grub-editor", package: "soplos-grub-editor", bootloader: "grub" },
+    { key: "limine-editor", label: "Limine Editor", icon: "/assets/icons/soplos/soplos-limine-editor.png", command: "soplos-limine-editor", package: "soplos-limine-editor", bootloader: "limine" },
+    { key: "systemd-boot-editor", label: "systemd-boot Editor", icon: "/assets/icons/soplos/soplos-systemd-boot-editor.png", command: "soplos-systemd-boot-editor", package: "soplos-systemd-boot-editor", bootloader: "systemd-boot" },
+  ];
+
   const soplosToolsByDesktop: Record<DesktopKind, SoplosTool[]> = {
     xfce: [
+      ...bootEditors,
       { key: "theme-manager", label: "Theme Manager", icon: "/assets/icons/soplos/soplos-theme-manager.png", command: "soplos-theme-manager", package: "soplos-theme-manager" },
-      { key: "grub-editor", label: "GRUB Editor", icon: "/assets/icons/soplos/soplos-grub-editor.png", command: "soplos-grub-editor", package: "soplos-grub-editor" },
       { key: "plymouth-manager", label: "Plymouth Manager", icon: "/assets/icons/soplos/soplos-plymouth-manager.png", command: "soplos-plymouth-manager", package: "soplos-plymouth-manager" },
     ],
     gnome: [
+      ...bootEditors,
       { key: "layout-switcher", label: "Layout Switcher", icon: "/assets/icons/soplos/soplos-layout-switcher.png", command: "soplos-layout-switcher", package: "soplos-layout-switcher" },
-      { key: "grub-editor", label: "GRUB Editor", icon: "/assets/icons/soplos/soplos-grub-editor.png", command: "soplos-grub-editor", package: "soplos-grub-editor" },
       { key: "plymouth-manager", label: "Plymouth Manager", icon: "/assets/icons/soplos/soplos-plymouth-manager.png", command: "soplos-plymouth-manager", package: "soplos-plymouth-manager" },
     ],
     kde: [
+      ...bootEditors,
       { key: "look-manager", label: "Look Manager", icon: "/assets/icons/soplos/soplos-look-manager.png", command: "soplos-look-manager", package: "soplos-look-manager" },
-      { key: "grub-editor", label: "GRUB Editor", icon: "/assets/icons/soplos/soplos-grub-editor.png", command: "soplos-grub-editor", package: "soplos-grub-editor" },
       { key: "plymouth-manager", label: "Plymouth Manager", icon: "/assets/icons/soplos/soplos-plymouth-manager.png", command: "soplos-plymouth-manager", package: "soplos-plymouth-manager" },
     ],
   };
@@ -147,12 +156,17 @@
     }
   }
 
-  // GRUB Editor only edits GRUB: greyed out on Limine and systemd-boot.
-  let bootloader = "grub";
+  // Each editor only edits its boot loader: the other two are greyed out.
+  let bootloader: Bootloader = "grub";
+  const onlyWithKey: Record<Bootloader, string> = {
+    grub: "customization.onlyGrub",
+    limine: "customization.onlyLimine",
+    "systemd-boot": "customization.onlySystemdBoot",
+  };
 
   onMount(async () => {
     api
-      .invoke<string>("get_bootloader")
+      .invoke<Bootloader>("get_bootloader")
       .then((b) => (bootloader = b))
       .catch(() => (bootloader = "grub"));
     try {
@@ -178,15 +192,16 @@
 
 {#if loaded}
   <div class="text-[0.7rem] font-semibold text-text-muted uppercase tracking-wide mb-2">{$_("customization.soplosTools")}</div>
-  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-5">
+  <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
     {#each soplosToolsByDesktop[desktop] as tool}
       {@const installed = installedVersion >= 0 && installedMap[tool.key]}
-      {@const unavailable = tool.key === "grub-editor" && bootloader !== "grub"}
+      {@const unavailable = tool.bootloader !== undefined && tool.bootloader !== bootloader}
+      {@const onlyWith = tool.bootloader ? $_(onlyWithKey[tool.bootloader]) : undefined}
       <button
         class="flex flex-col items-center text-center gap-1.5 bg-surface border border-border rounded p-4 transition-colors
           {unavailable ? 'opacity-45 cursor-not-allowed' : 'hover:bg-surface-2'}"
         disabled={unavailable}
-        title={unavailable ? $_("customization.onlyGrub") : undefined}
+        title={unavailable ? onlyWith : undefined}
         on:click={() => onSoplosToolClick(tool)}
       >
         <img src={tool.icon} alt="" class="w-12 h-12 object-contain" />
@@ -197,7 +212,7 @@
             ? 'bg-success/15 text-success'
             : 'bg-surface-2 text-text'}"
         >
-          {unavailable ? $_("customization.onlyGrub") : installed ? $_("customization.clickToOpen") : $_("customization.clickToInstallOpen")}
+          {unavailable ? onlyWith : installed ? $_("customization.clickToOpen") : $_("customization.clickToInstallOpen")}
         </span>
       </button>
     {/each}

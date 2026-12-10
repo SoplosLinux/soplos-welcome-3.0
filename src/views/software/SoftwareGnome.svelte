@@ -20,6 +20,7 @@
       packages: "soplos-store",
       icon: "/assets/icons/software/soplos-store.png",
     },
+    { name: "Soplos Panel", packages: "soplos-panel", icon: "/assets/icons/software/soplos-panel.png" },
     { name: "Synaptic", packages: "synaptic", icon: "/assets/icons/software/synaptic.png" },
     { name: "Gdebi", packages: "gdebi gdebi-core", icon: "/assets/icons/software/gdebi.png" },
     {
@@ -35,7 +36,6 @@
     },
     { name: "Snap", packages: "snapd", icon: "/assets/icons/software/snap.png" },
     { name: "Bazaar", packages: "flatpak:io.github.kolunmi.Bazaar", icon: "/assets/icons/software/bazaar.png" },
-    { name: "Warehouse", packages: "flatpak:io.github.flattool.Warehouse", icon: "/assets/icons/software/warehouse.png" },
     { name: "Easy Flatpak", packages: "flatpak:org.dupot.easyflatpak", icon: "/assets/icons/software/easyflatpak.png" },
     {
       name: "Discover",
