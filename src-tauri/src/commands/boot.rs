@@ -95,20 +95,41 @@ soplos_boot_update() {
 }
 "#;
 
-/// The same detection as soplos_bootloader, for the window: "grub", "limine"
-/// or "systemd-boot". Customization greys out the editors of the other two.
+// What the loader of this start left in the firmware, readable by any user.
+const LOADER_INFO: &str = "/sys/firmware/efi/efivars/LoaderInfo-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f";
+
+fn bootloader_of(limine_soplos: bool, loader_info: &str) -> &'static str {
+    if limine_soplos {
+        "limine"
+    } else if loader_info.starts_with("systemd-boot") {
+        "systemd-boot"
+    } else {
+        "grub"
+    }
+}
+
+/// The boot loader for the window: "grub", "limine" or "systemd-boot".
+/// Customization and Security grey out what belongs to the other two. It does
+/// not look for the folder on the ESP as soplos_bootloader does: the installer
+/// mounts it for root only, and the window runs as the user.
 #[tauri::command]
 pub fn get_bootloader() -> String {
-    use std::path::Path;
-    if Path::new("/etc/limine-soplos/install.conf").exists() {
-        return "limine".into();
+    // The variable is UTF-16 after four bytes of attributes.
+    let info = std::fs::read(LOADER_INFO).unwrap_or_default();
+    let info: String = info.iter().skip(4).filter(|b| **b != 0).map(|b| *b as char).collect();
+    bootloader_of(std::path::Path::new("/etc/limine-soplos/install.conf").exists(), &info).into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::bootloader_of;
+
+    #[test]
+    fn the_boot_loader_is_told_by_the_firmware() {
+        assert_eq!(bootloader_of(false, "systemd-boot 259.1-1"), "systemd-boot");
+        assert_eq!(bootloader_of(false, "GRUB 2.14-5"), "grub");
+        // BIOS, or a loader that leaves no variable.
+        assert_eq!(bootloader_of(false, ""), "grub");
+        assert_eq!(bootloader_of(true, ""), "limine");
     }
-    let status = std::fs::read_to_string("/var/lib/dpkg/status").unwrap_or_default();
-    let systemd_boot = status
-        .split("\n\n")
-        .any(|block| block.lines().any(|l| l == "Package: systemd-boot") && block.lines().any(|l| l == "Status: install ok installed"));
-    if systemd_boot && ["/boot/efi", "/efi", "/boot"].iter().any(|esp| Path::new(esp).join("loader").is_dir()) {
-        return "systemd-boot".into();
-    }
-    "grub".into()
 }
