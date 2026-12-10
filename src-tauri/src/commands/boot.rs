@@ -96,7 +96,7 @@ soplos_boot_update() {
 "#;
 
 /// The same detection as soplos_bootloader, for the window: "grub", "limine"
-/// or "systemd-boot". The GRUB Editor card is greyed out with the other two.
+/// or "systemd-boot". Customization greys out the editors of the other two.
 #[tauri::command]
 pub fn get_bootloader() -> String {
     use std::path::Path;

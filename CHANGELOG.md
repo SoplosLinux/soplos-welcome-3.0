@@ -2,6 +2,25 @@
 
 All notable changes to Soplos Welcome are documented in this file.
 
+## [3.0.0-8] - 2026-12-10
+
+### Added
+
+- Software tab: Soplos Panel, the catalog of the Soplos Linux applications, next to Soplos
+  Store, in the Xfce, Plasma and GNOME editions.
+- Customization: Soplos Limine Editor and Soplos systemd-boot Editor. Each boot editor,
+  GRUB Editor included, is only active with its own boot loader; the other two are greyed
+  out and say which one they need.
+
+### Changed
+
+- The Soplos tools of Customization are laid out in three columns, with the three boot
+  editors in the first row.
+
+### Removed
+
+- Software tab: Warehouse. It is still available in Recommended.
+
 ## [3.0.0-7] - 2026-12-10
 
 ### Fixed

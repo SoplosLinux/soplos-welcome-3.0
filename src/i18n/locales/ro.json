@@ -692,6 +692,8 @@
     "tools": {
       "theme-manager": "Personalizează temele GTK, pictogramele, cursoarele și panoul XFCE",
       "grub-editor": "Editează meniul de pornire (configurația GRUB)",
+      "limine-editor": "Editează meniul de pornire (configurația Limine)",
+      "systemd-boot-editor": "Editează meniul de pornire (configurația systemd-boot)",
       "plymouth-manager": "Personalizează ecranul de pornire",
       "layout-switcher": "Comută între configurațiile predefinite GNOME Shell",
       "look-manager": "Schimbă temele, culorile, pictogramele, panourile și comportamentul ferestrelor din Plasma"

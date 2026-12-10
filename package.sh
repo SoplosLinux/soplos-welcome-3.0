@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # package.sh
-# Builds Soplos Welcome's .deb and copies it to the shared Descargas folder,
+# Builds Soplos Welcome's .deb and moves it to the shared Descargas folder,
 # then deletes the whole src-tauri/target, so builds (release and debug) do not
 # fill the disk. The next build starts from scratch.
 #
@@ -22,8 +22,8 @@ mkdir -p "$DEST_DIR"
 DEB="$(find "$BUNDLE_DIR/deb" -maxdepth 1 -name '*.deb' -print -quit)"
 [[ -n "$DEB" ]] || { echo "ERROR: no .deb found in $BUNDLE_DIR/deb" >&2; exit 1; }
 
-cp "$DEB" "$DEST_DIR/"
-echo "Copied: $DEST_DIR/$(basename "$DEB")"
+mv "$DEB" "$DEST_DIR/"
+echo "Moved to: $DEST_DIR/$(basename "$DEB")"
 
 rm -rf "$TARGET_DIR"
 echo "Cleaned up: $TARGET_DIR"

@@ -692,6 +692,8 @@
     "tools": {
       "theme-manager": "GTK-Designs, Symbole, Mauszeiger und das XFCE-Panel anpassen",
       "grub-editor": "Bootmenü bearbeiten (GRUB-Konfiguration)",
+      "limine-editor": "Bootmenü bearbeiten (Limine-Konfiguration)",
+      "systemd-boot-editor": "Bootmenü bearbeiten (systemd-boot-Konfiguration)",
       "plymouth-manager": "Boot-Splash-Screen anpassen",
       "layout-switcher": "Zwischen GNOME-Shell-Layout-Vorlagen wechseln",
       "look-manager": "Designs, Farben, Symbole, Leisten und Fensterverhalten von Plasma ändern"

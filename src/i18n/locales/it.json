@@ -692,6 +692,8 @@
     "tools": {
       "theme-manager": "Personalizza temi GTK, icone, cursori e il pannello XFCE",
       "grub-editor": "Modifica il menu di avvio (configurazione di GRUB)",
+      "limine-editor": "Modifica il menu di avvio (configurazione di Limine)",
+      "systemd-boot-editor": "Modifica il menu di avvio (configurazione di systemd-boot)",
       "plymouth-manager": "Personalizza la schermata di avvio",
       "layout-switcher": "Passa tra i layout predefiniti di GNOME Shell",
       "look-manager": "Cambia temi, colori, icone, pannelli e comportamento delle finestre di Plasma"
