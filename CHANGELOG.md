@@ -2,6 +2,16 @@
 
 All notable changes to Soplos Welcome are documented in this file.
 
+## [3.0.0-9] - 2026-12-11
+
+### Fixed
+
+- Systems that boot with systemd-boot were taken as GRUB: Customization offered GRUB Editor
+  and greyed out systemd-boot Editor, and the BTRFS cards of Security that depend on the
+  boot loader were wrong too. The window looked for the `loader` folder on the EFI
+  partition, which the installer mounts for root only. It now reads what the boot loader
+  leaves in the firmware (`LoaderInfo`), which any user can read.
+
 ## [3.0.0-8] - 2026-12-10
 
 ### Added
