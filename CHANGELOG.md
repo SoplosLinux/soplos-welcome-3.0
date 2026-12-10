@@ -2,6 +2,16 @@
 
 All notable changes to Soplos Welcome are documented in this file.
 
+## [3.0.0-7] - 2026-12-10
+
+### Fixed
+
+- Uninstalling DaVinci Resolve from its card in Recommended did nothing and said that no
+  package was installed: it looked for packages whose name starts with `resolve`, and
+  makeresolvedeb names them `davinci-resolve` or `davinci-resolve-studio`, each with its
+  `-data` package. Those are the ones removed now, so an older version can be uninstalled
+  to install a new one.
+
 ## [3.0.0-6] - 2026-12-09
 
 ### Fixed
