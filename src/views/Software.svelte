@@ -35,7 +35,7 @@
   <div class="flex flex-col gap-5 w-full items-stretch">
     <div
       class="relative rounded border border-border overflow-hidden flex flex-col items-center justify-end text-center p-4 min-h-[200px]"
-      style="background: linear-gradient(rgba(20, 20, 22, 0.35), rgba(20, 20, 22, 0.85)), url('/assets/hero/software-background.png'); background-size: cover; background-position: center;"
+      style="background-color: #141416; background-image: linear-gradient(rgba(20, 20, 22, 0.35), rgba(20, 20, 22, 0.85)), url('/assets/hero/software-background.png'); background-size: cover; background-position: center;"
     >
       <UpdateActions />
     </div>

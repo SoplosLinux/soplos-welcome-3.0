@@ -467,7 +467,7 @@
 
 <div
   class="relative rounded border border-border overflow-hidden mb-5 flex flex-col items-center justify-end text-center p-4 min-h-[200px]"
-  style="background: linear-gradient(rgba(20, 20, 22, 0.35), rgba(20, 20, 22, 0.85)), url('/assets/hero/drivers-background.png'); background-size: cover; background-position: center;"
+  style="background-color: #141416; background-image: linear-gradient(rgba(20, 20, 22, 0.35), rgba(20, 20, 22, 0.85)), url('/assets/hero/drivers-background.png'); background-size: cover; background-position: center;"
 >
   <button
     class="flex items-center gap-2 bg-primary hover:bg-primary-hover text-text-bright px-5 py-2.5 rounded font-semibold text-[0.9rem]"
