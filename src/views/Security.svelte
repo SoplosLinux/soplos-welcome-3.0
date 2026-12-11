@@ -266,7 +266,7 @@
 
 <div
   class="relative rounded border border-border overflow-hidden mb-5 flex flex-col items-start justify-end text-left p-4 min-h-[200px]"
-  style="background: linear-gradient(rgba(20, 20, 22, 0.35), rgba(20, 20, 22, 0.85)), url('/assets/hero/security-background.png'); background-size: cover; background-position: center;"
+  style="background-color: #141416; background-image: linear-gradient(rgba(20, 20, 22, 0.35), rgba(20, 20, 22, 0.85)), url('/assets/hero/security-background.png'); background-size: cover; background-position: center;"
 >
   <p class="text-white font-semibold text-[1rem]">{$_("security.hero.title")}</p>
   <p class="text-[0.8rem] text-white/85 mt-1">{$_("security.hero.description")}</p>

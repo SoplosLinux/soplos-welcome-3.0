@@ -2,6 +2,18 @@
 
 All notable changes to Soplos Welcome are documented in this file.
 
+## [3.0.1] - 2026-12-11
+
+### Fixed
+
+- With WebKitGTK 2.54, the banners at the top of the pages (Home, Software, Drivers,
+  Kernels, Security, Recommended, Customization and Gaming) could show colored horizontal
+  stripes. Each banner laid a semi-transparent gradient over its picture with nothing
+  opaque under it, inside a transparent window, and WebKitGTK 2.54 repaints that kind of
+  area only in pieces. Every banner now has a solid color under the picture, as the
+  banners of the other Soplos apps. The picture covers the whole banner, so it looks the
+  same as before.
+
 ## [3.0.0-9] - 2026-12-11
 
 ### Fixed

@@ -162,7 +162,7 @@
 <div class="flex flex-col min-h-full">
 <div
   class="rounded p-4 mb-4 flex flex-col items-center text-center border border-border"
-  style="background: linear-gradient(rgba(37, 37, 39, 0.85), rgba(239, 90, 51, 0.75)),
+  style="background-color: #141416; background-image: linear-gradient(rgba(37, 37, 39, 0.85), rgba(239, 90, 51, 0.75)),
     url('/assets/hero/background.jpg'); background-size: cover; background-position: center;"
 >
   <img src="/assets/icons/soplos-logo.png" alt="Soplos" class="w-14 h-14 object-contain mb-2" />
