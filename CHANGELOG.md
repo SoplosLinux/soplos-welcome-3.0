@@ -2,6 +2,23 @@
 
 All notable changes to Soplos Welcome are documented in this file.
 
+## [3.0.1-1] - 2026-12-18
+
+### Added
+
+- Customization: Sway is a desktop of its own. It shows the boot loader editor, Plymouth
+  Manager and LucidGlyph, and no Theme Manager, which customizes Xfce and is not the
+  customizer of Sway. It has no block of desktop settings, because Sway has none. The
+  customizer of Sway will take the place of Theme Manager when it exists.
+
+### Changed
+
+- Customization: only the editor of the boot loader of the system is shown (GRUB Editor,
+  Limine Editor or systemd-boot Editor). The other two are no longer drawn greyed out.
+- Customization: a desktop that Welcome does not know no longer takes the tools of Xfce;
+  it gets the same tools as Sway.
+- Customization: the Soplos tools go back to four columns.
+
 ## [3.0.1] - 2026-12-11
 
 ### Fixed

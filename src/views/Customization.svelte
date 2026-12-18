@@ -6,7 +6,9 @@
   import TerminalOutput from "../components/TerminalOutput.svelte";
   import { _ } from "svelte-i18n";
 
-  type DesktopKind = "gnome" | "kde" | "xfce";
+  // "other" is any desktop Welcome does not know: it gets the tools that do not
+  // depend on a desktop, never those of another one.
+  type DesktopKind = "gnome" | "kde" | "xfce" | "sway" | "other";
   type Bootloader = "grub" | "limine" | "systemd-boot";
 
   interface SoplosTool {
@@ -26,14 +28,16 @@
     desktopFile?: string;
   }
 
-  let desktop: DesktopKind = "xfce";
+  let desktop: DesktopKind = "other";
   let loaded = false;
 
   function detectDesktopKind(raw: string): DesktopKind {
     const lower = raw.toLowerCase();
     if (lower.includes("gnome")) return "gnome";
     if (lower.includes("kde") || lower.includes("plasma")) return "kde";
-    return "xfce";
+    if (lower.includes("xfce")) return "xfce";
+    if (lower.includes("sway")) return "sway";
+    return "other";
   }
 
   const bootEditors: SoplosTool[] = [
@@ -42,25 +46,33 @@
     { key: "systemd-boot-editor", label: "systemd-boot Editor", icon: "/assets/icons/soplos/soplos-systemd-boot-editor.png", command: "soplos-systemd-boot-editor", package: "soplos-systemd-boot-editor", bootloader: "systemd-boot" },
   ];
 
+  // The editor of the boot loader is added when the page loads (see onMount).
   const soplosToolsByDesktop: Record<DesktopKind, SoplosTool[]> = {
+    // Sway has no customizer of its own yet: when it has one, it goes here.
+    sway: [
+      { key: "plymouth-manager", label: "Plymouth Manager", icon: "/assets/icons/soplos/soplos-plymouth-manager.png", command: "soplos-plymouth-manager", package: "soplos-plymouth-manager" },
+    ],
+    other: [
+      { key: "plymouth-manager", label: "Plymouth Manager", icon: "/assets/icons/soplos/soplos-plymouth-manager.png", command: "soplos-plymouth-manager", package: "soplos-plymouth-manager" },
+    ],
     xfce: [
-      ...bootEditors,
       { key: "theme-manager", label: "Theme Manager", icon: "/assets/icons/soplos/soplos-theme-manager.png", command: "soplos-theme-manager", package: "soplos-theme-manager" },
       { key: "plymouth-manager", label: "Plymouth Manager", icon: "/assets/icons/soplos/soplos-plymouth-manager.png", command: "soplos-plymouth-manager", package: "soplos-plymouth-manager" },
     ],
     gnome: [
-      ...bootEditors,
       { key: "layout-switcher", label: "Layout Switcher", icon: "/assets/icons/soplos/soplos-layout-switcher.png", command: "soplos-layout-switcher", package: "soplos-layout-switcher" },
       { key: "plymouth-manager", label: "Plymouth Manager", icon: "/assets/icons/soplos/soplos-plymouth-manager.png", command: "soplos-plymouth-manager", package: "soplos-plymouth-manager" },
     ],
     kde: [
-      ...bootEditors,
       { key: "look-manager", label: "Look Manager", icon: "/assets/icons/soplos/soplos-look-manager.png", command: "soplos-look-manager", package: "soplos-look-manager" },
       { key: "plymouth-manager", label: "Plymouth Manager", icon: "/assets/icons/soplos/soplos-plymouth-manager.png", command: "soplos-plymouth-manager", package: "soplos-plymouth-manager" },
     ],
   };
 
   const nativeToolsByDesktop: Record<DesktopKind, NativeTool[]> = {
+    // Sway and unknown desktops have no settings tools of their own.
+    sway: [],
+    other: [],
     xfce: [
       { key: "appearance", icon: "/assets/icons/customization/appearance.svg", command: "xfce4-appearance-settings" },
       { key: "desktop", icon: "/assets/icons/customization/wallpaper.svg", command: "xfdesktop-settings" },
@@ -156,28 +168,31 @@
     }
   }
 
-  // Each editor only edits its boot loader: the other two are greyed out.
+  // Each editor only edits its boot loader, so only the one of this system is
+  // shown. The page waits for the boot loader before drawing, to not flicker.
   let bootloader: Bootloader = "grub";
-  const onlyWithKey: Record<Bootloader, string> = {
-    grub: "customization.onlyGrub",
-    limine: "customization.onlyLimine",
-    "systemd-boot": "customization.onlySystemdBoot",
-  };
+  let soplosTools: SoplosTool[] = [];
 
   onMount(async () => {
-    api
-      .invoke<Bootloader>("get_bootloader")
-      .then((b) => (bootloader = b))
-      .catch(() => (bootloader = "grub"));
+    try {
+      bootloader = await api.invoke<Bootloader>("get_bootloader");
+    } catch (error) {
+      console.error("Failed to detect the boot loader", error);
+      bootloader = "grub";
+    }
     try {
       const info = await api.invoke<{ desktop: string }>("get_system_info");
       desktop = detectDesktopKind(info.desktop);
     } catch (error) {
       console.error("Failed to detect desktop environment", error);
     } finally {
+      soplosTools = [
+        ...bootEditors.filter((tool) => tool.bootloader === bootloader),
+        ...soplosToolsByDesktop[desktop],
+      ];
       loaded = true;
     }
-    for (const tool of soplosToolsByDesktop[desktop]) refreshSoplosToolStatus(tool);
+    for (const tool of soplosTools) refreshSoplosToolStatus(tool);
     refreshLucidglyph();
   });
 </script>
@@ -192,16 +207,11 @@
 
 {#if loaded}
   <div class="text-[0.7rem] font-semibold text-text-muted uppercase tracking-wide mb-2">{$_("customization.soplosTools")}</div>
-  <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
-    {#each soplosToolsByDesktop[desktop] as tool}
+  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-5">
+    {#each soplosTools as tool}
       {@const installed = installedVersion >= 0 && installedMap[tool.key]}
-      {@const unavailable = tool.bootloader !== undefined && tool.bootloader !== bootloader}
-      {@const onlyWith = tool.bootloader ? $_(onlyWithKey[tool.bootloader]) : undefined}
       <button
-        class="flex flex-col items-center text-center gap-1.5 bg-surface border border-border rounded p-4 transition-colors
-          {unavailable ? 'opacity-45 cursor-not-allowed' : 'hover:bg-surface-2'}"
-        disabled={unavailable}
-        title={unavailable ? onlyWith : undefined}
+        class="flex flex-col items-center text-center gap-1.5 bg-surface border border-border rounded p-4 hover:bg-surface-2 transition-colors"
         on:click={() => onSoplosToolClick(tool)}
       >
         <img src={tool.icon} alt="" class="w-12 h-12 object-contain" />
@@ -212,7 +222,7 @@
             ? 'bg-success/15 text-success'
             : 'bg-surface-2 text-text'}"
         >
-          {unavailable ? onlyWith : installed ? $_("customization.clickToOpen") : $_("customization.clickToInstallOpen")}
+          {installed ? $_("customization.clickToOpen") : $_("customization.clickToInstallOpen")}
         </span>
       </button>
     {/each}
@@ -235,22 +245,24 @@
     </button>
   </div>
 
-  <div class="text-[0.7rem] font-semibold text-text-muted uppercase tracking-wide mb-2">
-    {desktop === "xfce" ? $_("customization.xfceSettings") : desktop === "gnome" ? $_("customization.gnomeSettings") : $_("customization.kdeSettings")}
-  </div>
-  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-    {#each nativeToolsByDesktop[desktop] as tool}
-      <button
-        class="flex flex-col items-center text-center gap-1.5 bg-surface border border-border rounded p-4 hover:bg-surface-2 transition-colors"
-        on:click={() => onNativeToolClick(tool)}
-      >
-        <img src={tool.icon} alt="" class="w-10 h-10 object-contain" />
-        <span class="text-[0.85rem] font-semibold text-text-bright">{$_(`customization.native.${desktop}.${tool.key}.label`)}</span>
-        <span class="text-[0.7rem] text-text">{$_(`customization.native.${desktop}.${tool.key}.hint`)}</span>
-        <span class="text-[0.68rem] px-2 py-0.5 rounded-full bg-surface-2 text-text mt-1">{$_("customization.clickToOpen")}</span>
-      </button>
-    {/each}
-  </div>
+  {#if nativeToolsByDesktop[desktop].length > 0}
+    <div class="text-[0.7rem] font-semibold text-text-muted uppercase tracking-wide mb-2">
+      {desktop === "xfce" ? $_("customization.xfceSettings") : desktop === "gnome" ? $_("customization.gnomeSettings") : $_("customization.kdeSettings")}
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+      {#each nativeToolsByDesktop[desktop] as tool}
+        <button
+          class="flex flex-col items-center text-center gap-1.5 bg-surface border border-border rounded p-4 hover:bg-surface-2 transition-colors"
+          on:click={() => onNativeToolClick(tool)}
+        >
+          <img src={tool.icon} alt="" class="w-10 h-10 object-contain" />
+          <span class="text-[0.85rem] font-semibold text-text-bright">{$_(`customization.native.${desktop}.${tool.key}.label`)}</span>
+          <span class="text-[0.7rem] text-text">{$_(`customization.native.${desktop}.${tool.key}.hint`)}</span>
+          <span class="text-[0.68rem] px-2 py-0.5 rounded-full bg-surface-2 text-text mt-1">{$_("customization.clickToOpen")}</span>
+        </button>
+      {/each}
+    </div>
+  {/if}
 {/if}
 
 {#if $terminalLines.length > 0 && $terminalExpanded}
