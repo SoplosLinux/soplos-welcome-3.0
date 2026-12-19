@@ -48,8 +48,9 @@
 
   // The editor of the boot loader is added when the page loads (see onMount).
   const soplosToolsByDesktop: Record<DesktopKind, SoplosTool[]> = {
-    // Sway has no customizer of its own yet: when it has one, it goes here.
+    // Sway Ricing needs Sway (it depends on sway and waybar), so only Sway offers it.
     sway: [
+      { key: "sway-ricing", label: "Sway Ricing", icon: "/assets/icons/soplos/soplos-sway-ricing.png", command: "soplos-sway-ricing", package: "soplos-sway-ricing" },
       { key: "plymouth-manager", label: "Plymouth Manager", icon: "/assets/icons/soplos/soplos-plymouth-manager.png", command: "soplos-plymouth-manager", package: "soplos-plymouth-manager" },
     ],
     other: [
@@ -181,8 +182,9 @@
       bootloader = "grub";
     }
     try {
-      const info = await api.invoke<{ desktop: string }>("get_system_info");
-      desktop = detectDesktopKind(info.desktop);
+      // The same detection as the footer of the window.
+      const env = await api.invoke<{ desktopEnvironment: string }>("get_environment_info");
+      desktop = detectDesktopKind(env.desktopEnvironment);
     } catch (error) {
       console.error("Failed to detect desktop environment", error);
     } finally {

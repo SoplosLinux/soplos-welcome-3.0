@@ -23,6 +23,10 @@ pub fn get_environment_info() -> EnvironmentInfo {
         "kde"
     } else if current_desktop.contains("xfce") {
         "xfce"
+    } else if current_desktop.contains("sway") || std::env::var("SWAYSOCK").is_ok() {
+        // Sway always sets SWAYSOCK, so it is recognized whatever the session
+        // names XDG_CURRENT_DESKTOP.
+        "sway"
     } else if std::env::var("GNOME_DESKTOP_SESSION_ID").is_ok() {
         "gnome"
     } else if std::env::var("KDE_SESSION_VERSION").is_ok() {

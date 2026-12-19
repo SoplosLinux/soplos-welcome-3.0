@@ -4,10 +4,11 @@
   import SoftwareXfce from "./software/SoftwareXfce.svelte";
   import SoftwareGnome from "./software/SoftwareGnome.svelte";
   import SoftwarePlasma from "./software/SoftwarePlasma.svelte";
+  import SoftwareSway from "./software/SoftwareSway.svelte";
   import TerminalOutput from "../components/TerminalOutput.svelte";
   import UpdateActions from "../components/UpdateActions.svelte";
 
-  type DesktopKind = "gnome" | "kde" | "xfce";
+  type DesktopKind = "gnome" | "kde" | "xfce" | "sway";
 
   let desktop: DesktopKind = "xfce";
   let loaded = false;
@@ -16,13 +17,15 @@
     const lower = raw.toLowerCase();
     if (lower.includes("gnome")) return "gnome";
     if (lower.includes("kde") || lower.includes("plasma")) return "kde";
+    if (lower.includes("sway")) return "sway";
     return "xfce";
   }
 
   onMount(async () => {
     try {
-      const info = await api.invoke<{ desktop: string }>("get_system_info");
-      desktop = detectDesktopKind(info.desktop);
+      // The same detection as the footer of the window.
+      const env = await api.invoke<{ desktopEnvironment: string }>("get_environment_info");
+      desktop = detectDesktopKind(env.desktopEnvironment);
     } catch (error) {
       console.error("Failed to detect desktop environment", error);
     } finally {
@@ -44,6 +47,8 @@
       <SoftwareGnome />
     {:else if desktop === "kde"}
       <SoftwarePlasma />
+    {:else if desktop === "sway"}
+      <SoftwareSway />
     {:else}
       <SoftwareXfce />
     {/if}

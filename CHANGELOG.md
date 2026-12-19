@@ -2,6 +2,28 @@
 
 All notable changes to Soplos Welcome are documented in this file.
 
+## [3.0.1-2] - 2026-12-19
+
+### Added
+
+- Customization: Sway Ricing (`soplos-sway-ricing`), the customizer of Sway, is offered in
+  Sway the way Theme Manager, Look Manager and Layout Switcher are in Xfce, Plasma and
+  GNOME. It takes the place that 3.0.1-1 left empty. Sway Ricing is not offered in any
+  other desktop, because it depends on Sway.
+- Software: Sway has its own page: the programs of Xfce, without the button that integrates
+  Snap in the Whisker Menu, which only exists in Xfce.
+
+### Changed
+
+- Customization and Software read the desktop from the same detection as the footer of
+  the window.
+
+### Fixed
+
+- Welcome did not recognize Sway, and the footer of the window showed no desktop. It now
+  shows Sway. Sway is recognized by `XDG_CURRENT_DESKTOP` or by the `SWAYSOCK` variable,
+  which it always sets.
+
 ## [3.0.1-1] - 2026-12-18
 
 ### Added

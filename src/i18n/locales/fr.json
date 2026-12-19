@@ -694,6 +694,7 @@
       "grub-editor": "Modifier le menu de démarrage (configuration de GRUB)",
       "limine-editor": "Modifier le menu de démarrage (configuration de Limine)",
       "systemd-boot-editor": "Modifier le menu de démarrage (configuration de systemd-boot)",
+      "sway-ricing": "Personnaliser l'apparence de Soplos Sway (barre, fenêtres, lanceur et verrouillage)",
       "plymouth-manager": "Personnaliser l'écran de démarrage",
       "layout-switcher": "Basculer entre les dispositions prédéfinies de GNOME Shell",
       "look-manager": "Modifiez les thèmes, couleurs, icônes, panneaux et le comportement des fenêtres de Plasma"

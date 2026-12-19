@@ -694,6 +694,7 @@
       "grub-editor": "Editează meniul de pornire (configurația GRUB)",
       "limine-editor": "Editează meniul de pornire (configurația Limine)",
       "systemd-boot-editor": "Editează meniul de pornire (configurația systemd-boot)",
+      "sway-ricing": "Personalizează aspectul Soplos Sway (bară, ferestre, lansator și blocare)",
       "plymouth-manager": "Personalizează ecranul de pornire",
       "layout-switcher": "Comută între configurațiile predefinite GNOME Shell",
       "look-manager": "Schimbă temele, culorile, pictogramele, panourile și comportamentul ferestrelor din Plasma"
