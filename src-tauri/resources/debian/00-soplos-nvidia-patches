@@ -108,6 +108,19 @@ patch_root() {
             || try_apply "$CACHE/nvidia-590-kernel7.patch" "$root" 1 "the VMA lock patch (580 and 590)"
     fi
 
+    # Linux 7.4: the plane and crtc reset hooks are gone (atomic_create_state takes
+    # their place), and so are VM_SPECIAL and is_vm_hugetlb_page(). NVIDIA 620 has
+    # the change already. The patch of each open branch (610, 590 and 580) applies to
+    # the three; the proprietary 550 of Debian has its own.
+    crtc="$root/nvidia-drm/nvidia-drm-crtc.c"
+    if [ -f "$crtc" ] && grep -q 'drm_atomic_helper_plane_reset(plane)' "$crtc" 2>/dev/null \
+        && ! grep -q 'NV_DRM_PLANE_FUNCS_HAS_ATOMIC_CREATE_STATE' "$crtc" 2>/dev/null; then
+        try_apply "$CACHE/nvidia-610-kernel7.4.patch" "$root" 1 "the Linux 7.4 patch" \
+            || try_apply "$CACHE/nvidia-590-kernel7.4.patch" "$root" 1 "the Linux 7.4 patch (590)" \
+            || try_apply "$CACHE/nvidia-580-kernel7.4.patch" "$root" 1 "the Linux 7.4 patch (580)" \
+            || try_apply "$CACHE/nvidia-550-kernel7.4.patch" "$root" 1 "the Linux 7.4 patch (550)"
+    fi
+
     osif="$root/nvidia/os-interface.c"
     [ -f "$osif" ] || return 0
 
