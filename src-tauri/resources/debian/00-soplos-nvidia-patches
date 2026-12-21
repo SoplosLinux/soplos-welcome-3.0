@@ -15,6 +15,11 @@
 #   the patches downloaded before are used.
 # - Every patch is skipped when it is already in the sources, when the sources
 #   do not need it or when it does not apply cleanly (checked with --dry-run).
+# - On Linux 7.4 the DRM, fbdev and UVM pieces are applied separately and guarded
+#   separately, so a source tree patched by an older release can still receive
+#   the missing piece. The 7.4 patches of each branch (550, 580, 590, 610 and
+#   620) are selected from the source directory; they never fall back to another
+#   branch's patch.
 # - It never makes the installation of a kernel fail. What it does is written to
 #   /var/log/soplos-nvidia-patches.log.
 
@@ -85,8 +90,8 @@ fi
 # try_apply FILE ROOT STRIP LABEL
 try_apply() {
     [ -f "$1" ] || { log "warning: $4 is not in $CACHE"; return 1; }
-    if patch --batch --fuzz=5 -p"$3" -d "$2" --dry-run <"$1" >/dev/null 2>&1; then
-        if patch --batch --fuzz=5 -p"$3" -d "$2" <"$1" >/dev/null 2>&1; then
+    if patch -N --batch --fuzz=5 -p"$3" -d "$2" --dry-run <"$1" >/dev/null 2>&1; then
+        if patch -N --batch --fuzz=5 -p"$3" -d "$2" <"$1" >/dev/null 2>&1; then
             log "applied $4 to $2"
             return 0
         fi
@@ -97,8 +102,20 @@ try_apply() {
     return 1
 }
 
+branch_of() {
+    case "$1" in
+        *nvidia-550* | *nvidia-open-550* | *nvidia-kernel-550*) printf '%s\n' 550 ;;
+        *nvidia-580* | *nvidia-open-580* | *nvidia-kernel-580*) printf '%s\n' 580 ;;
+        *nvidia-590* | *nvidia-open-590* | *nvidia-kernel-590*) printf '%s\n' 590 ;;
+        *nvidia-610* | *nvidia-open-610* | *nvidia-kernel-610*) printf '%s\n' 610 ;;
+        *nvidia-620* | *nvidia-open-620* | *nvidia-kernel-620*) printf '%s\n' 620 ;;
+        *) printf '%s\n' '' ;;
+    esac
+}
+
 patch_root() {
     root="$1"
+    branch="$2"
 
     # Linux 7.0 removed VMA_LOCK_OFFSET. 550 and 610 share one patch, 580 and 590 the other.
     mmap="$root/nvidia/nv-mmap.c"
@@ -109,16 +126,56 @@ patch_root() {
     fi
 
     # Linux 7.4: the plane and crtc reset hooks are gone (atomic_create_state takes
-    # their place), and so are VM_SPECIAL and is_vm_hugetlb_page(). NVIDIA 620 has
-    # the change already. The patch of each open branch (610, 590 and 580) applies to
-    # the three; the proprietary 550 of Debian has its own.
+    # their place). 620.70.10 already has them; each other branch has its own patch.
     crtc="$root/nvidia-drm/nvidia-drm-crtc.c"
     if [ -f "$crtc" ] && grep -q 'drm_atomic_helper_plane_reset(plane)' "$crtc" 2>/dev/null \
         && ! grep -q 'NV_DRM_PLANE_FUNCS_HAS_ATOMIC_CREATE_STATE' "$crtc" 2>/dev/null; then
-        try_apply "$CACHE/nvidia-610-kernel7.4.patch" "$root" 1 "the Linux 7.4 patch" \
-            || try_apply "$CACHE/nvidia-590-kernel7.4.patch" "$root" 1 "the Linux 7.4 patch (590)" \
-            || try_apply "$CACHE/nvidia-580-kernel7.4.patch" "$root" 1 "the Linux 7.4 patch (580)" \
-            || try_apply "$CACHE/nvidia-550-kernel7.4.patch" "$root" 1 "the Linux 7.4 patch (550)"
+        case "$branch" in
+            550 | 580 | 590 | 610)
+                try_apply "$CACHE/nvidia-$branch-kernel7.4.patch" "$root" 1 \
+                    "the Linux 7.4 DRM patch ($branch)"
+                ;;
+        esac
+    fi
+
+    # Linux 7.4 moved drm_fb_helper.h to drm/clients/drm_fbdev_helper.h. This is
+    # independent of the DRM fix: a tree patched by 1.7.0 or 1.7.1 can still need it.
+    drv="$root/nvidia-drm/nvidia-drm-drv.c"
+    if [ -f "$drv" ] && grep -q 'drm/drm_fb_helper.h' "$drv" 2>/dev/null \
+        && ! grep -q 'drm_fbdev_helper.h' "$drv" 2>/dev/null; then
+        case "$branch" in
+            550 | 580 | 590 | 610 | 620)
+                try_apply "$CACHE/nvidia-$branch-fbdev-kernel7.4.patch" "$root" 1 \
+                    "the Linux 7.4 fbdev patch ($branch)"
+                ;;
+        esac
+    fi
+
+    # Linux 7.4 renamed is_vm_hugetlb_page() to vma_is_hugetlb(). The probe lives
+    # in its own patch so a tree with the UVM change from an older release but
+    # without the probe (620.70.10 after the 1.7.1 hook) can still be repaired.
+    conftest="$root/conftest.sh"
+    uvm="$root/nvidia-uvm/uvm_hmm.c"
+    case "$branch" in
+        580 | 590 | 610 | 620)
+            if [ -f "$conftest" ] && [ -f "$uvm" ] \
+                && ! grep -q 'vma_is_hugetlb)' "$conftest" 2>/dev/null; then
+                try_apply "$CACHE/nvidia-vma-is-hugetlb-kernel7.4.patch" "$root" 1 \
+                    "the Linux 7.4 vma_is_hugetlb conftest test"
+            fi
+            ;;
+    esac
+
+    # Linux 7.4 removed VM_SPECIAL and is_vm_hugetlb_page(). Each branch has its
+    # own UVM patch; the 550 source does not use either symbol.
+    if [ -f "$uvm" ] && grep -q 'is_vm_hugetlb_page' "$uvm" 2>/dev/null \
+        && ! grep -q 'NV_VMA_IS_HUGETLB_PRESENT' "$uvm" 2>/dev/null; then
+        case "$branch" in
+            580 | 590 | 610 | 620)
+                try_apply "$CACHE/nvidia-$branch-uvm-kernel7.4.patch" "$root" 1 \
+                    "the Linux 7.4 UVM patch ($branch)"
+                ;;
+        esac
     fi
 
     osif="$root/nvidia/os-interface.c"
@@ -155,8 +212,9 @@ patch_root() {
 for src in "$SOURCES"/nvidia-*/; do
     [ -d "$src" ] || continue
     src="${src%/}"
-    patch_root "$src"
-    [ -d "$src/kernel-open" ] && patch_root "$src/kernel-open"
+    src_branch="$(branch_of "$src")"
+    patch_root "$src" "$src_branch"
+    [ -d "$src/kernel-open" ] && patch_root "$src/kernel-open" "$src_branch"
 done
 
 # A kernel built with LLVM needs its toolchain to build the module. It cannot be
