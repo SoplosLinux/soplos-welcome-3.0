@@ -221,7 +221,7 @@ fn packages_status(required: &[&str]) -> (&'static str, Vec<String>) {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn detect_gpus() -> Vec<GpuInfo> {
     detect_gpus_from_lspci(&get_lspci_output())
 }
@@ -1414,7 +1414,7 @@ fn driver_link_target(iface: &str) -> Option<String> {
         .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn detect_wifi_driver() -> WifiDriverInfo {
     // Strategy 1: sysfs wireless subdir + device/driver symlink.
     if let Ok(entries) = std::fs::read_dir("/sys/class/net") {
@@ -1501,7 +1501,7 @@ echo "Wi-Fi repair completed. Driver: {driver}"
 // === Intel oneAPI Base Toolkit ===
 // Ported from drivers_tab.py's _on_oneapi_clicked.
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_oneapi_installed() -> bool {
     std::path::Path::new("/opt/intel/oneapi/setvars.sh").exists()
 }
@@ -1550,7 +1550,7 @@ echo "[+] Intel oneAPI removed successfully."
 // === CUDA 12 Toolkit (NVIDIA Extras) ===
 // Ported from drivers_tab.py's _on_cuda12_clicked.
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_cuda12_installed() -> bool {
     std::path::Path::new("/usr/local/cuda/bin/nvcc").exists()
 }
@@ -1660,7 +1660,7 @@ echo "[+] ROCm removed successfully."
 // never as an apt package, so status and uninstall both work differently
 // from every other driver here.
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_vbox_installed() -> bool {
     Command::new("systemctl")
         .args(["is-enabled", "vboxadd"])
@@ -1736,7 +1736,7 @@ pub struct PrimeStatus {
     pub active_profile: String,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_prime_status() -> PrimeStatus {
     let installed = is_package_installed("nvidia-prime");
     if !installed {

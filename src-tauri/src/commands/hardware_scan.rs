@@ -595,7 +595,7 @@ pub struct ScanResults {
 // (lspci, lsusb, one shared `dpkg -l` dump instead of ~15 separate package
 // lookups), then every independent detector that only needs that raw data,
 // all run concurrently via thread::scope instead of one after another.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn scan_hardware() -> ScanResults {
     let (lspci, lsusb, installed) = std::thread::scope(|s| {
         let lspci = s.spawn(get_lspci_output);

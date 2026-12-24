@@ -4,7 +4,7 @@
   import { getVersion } from "@tauri-apps/api/app";
   import { _ } from "svelte-i18n";
   import { api } from "./lib/api";
-  import { isRunning, progressFraction } from "./lib/progress";
+  import { isRunning, justFinished, progressFraction } from "./lib/progress";
   import Sidebar from "./components/Sidebar.svelte";
   import Header from "./components/Header.svelte";
   import WindowControls from "./components/WindowControls.svelte";
@@ -177,11 +177,14 @@
       <svelte:component this={ActiveView} />
     </div>
 
-    <div class="h-1.5 bg-surface-2 overflow-hidden shrink-0" class:invisible={!$isRunning}>
-      {#if $progressFraction !== null}
-        <div class="h-full bg-primary transition-[width]" style="width: {$progressFraction * 100}%"></div>
-      {:else}
-        <div class="h-full w-1/3 bg-primary progress-fill"></div>
+    <div class="h-1.5 bg-surface-2 overflow-hidden shrink-0" class:invisible={!$isRunning && !$justFinished}>
+      <!-- Only there while a job runs: a hidden animation still redraws the window. -->
+      {#if $isRunning || $justFinished}
+        {#if $justFinished || $progressFraction !== null}
+          <div class="h-full bg-primary transition-[width]" style="width: {$justFinished ? 100 : ($progressFraction ?? 0) * 100}%"></div>
+        {:else}
+          <div class="h-full w-1/3 bg-primary progress-fill"></div>
+        {/if}
       {/if}
     </div>
   </div>

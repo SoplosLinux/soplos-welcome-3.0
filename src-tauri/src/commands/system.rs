@@ -11,7 +11,7 @@ pub struct SystemInfo {
     pub desktop: String,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_system_info() -> SystemInfo {
     SystemInfo {
         cpu: detect_cpu(),

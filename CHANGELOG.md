@@ -2,6 +2,52 @@
 
 All notable changes to Soplos Welcome are documented in this file.
 
+## [3.0.1-5] - 2026-12-24
+
+This version is an optimization of the whole app: it opens its tabs without stopping, it
+uses almost no processor while idle and it takes less space.
+
+### Optimized
+
+| Measured on the same computer | 3.0.1-4 | 3.0.1-5 |
+| --- | --- | --- |
+| Processor while idle (of one core) | 42 % | 0.2 % |
+| Window stopped when Drivers opens | 0.7 s | 0 |
+| Window stopped when Software, Kernels or Customization opens | 0.3 s | 0 |
+| Processor time to change tab | 1.1 to 1.4 s | 0.1 to 0.8 s |
+| Size of the icons | 25.7 MB | 4.6 MB |
+
+- The window no longer stops while a tab opens. The questions about packages, Flatpak,
+  Snap, hardware and kernels ran in the thread that draws the window; now they run apart.
+  Drivers, Kernels and Customization also ask for all their packages at once, instead of
+  starting one program per package.
+- The window no longer spends processor time while nothing is happening. The progress bar
+  kept moving, hidden, all the time the app was open; now it only exists while a job runs.
+- The light or dark theme of the desktop is no longer asked every 4 seconds. The app asks
+  when it opens, when the desktop says that its theme changed and when the window gets the
+  focus again, so the change is seen at once. The light/dark button works as before.
+- The icons of the apps were far bigger than shown (up to 4096 pixels for a place of 36).
+  They are now 256 pixels at most.
+
+### Fixed
+
+- The progress bar shows the real progress. It was worked out by counting lines of text:
+  with apt it stayed at 0 during the download and reached the end before the packages were
+  set up, and with Flatpak, AppImages and downloaded packages it only went back and forth.
+  Now apt, Flatpak and the downloads say their own percentage, in every language. The steps
+  that give none (compiling, unpacking, Snap) keep the bar that goes back and forth. When
+  a job ends well the bar is shown full for a moment.
+- Gaming did not know the Sway desktop and took it for Xfce: the gaming wallpapers also made
+  links in the folder of Xfce. Now they only go to the folder of the wallpapers of Soplos.
+
+### Changed
+
+- The icons of Software, Security, Recommended and Gaming fill their place by the same
+  amount. Each one had its own transparent margin, so some looked bigger than others. The
+  icons of Security and of the optimizations of Gaming are also bigger.
+- The note of 3.0.1 about the colored stripes gave a cause that was not right. It is
+  corrected below.
+
 ## [3.0.1-4] - 2026-12-21
 
 ### Fixed
@@ -61,13 +107,12 @@ All notable changes to Soplos Welcome are documented in this file.
 
 ### Fixed
 
-- With WebKitGTK 2.54, the banners at the top of the pages (Home, Software, Drivers,
-  Kernels, Security, Recommended, Customization and Gaming) could show colored horizontal
-  stripes. Each banner laid a semi-transparent gradient over its picture with nothing
-  opaque under it, inside a transparent window, and WebKitGTK 2.54 repaints that kind of
-  area only in pieces. Every banner now has a solid color under the picture, as the
+- The banners at the top of the pages (Home, Software, Drivers, Kernels, Security,
+  Recommended, Customization and Gaming) have a solid color under the picture, as the
   banners of the other Soplos apps. The picture covers the whole banner, so it looks the
-  same as before.
+  same as before. (Corrected in 3.0.1-5: this note said that it removed the colored
+  stripes seen with WebKitGTK 2.54. It did not on every computer, so the missing color was
+  not their cause.)
 
 ## [3.0.0-9] - 2026-12-11
 

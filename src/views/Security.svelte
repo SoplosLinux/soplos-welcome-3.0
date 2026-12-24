@@ -279,7 +279,7 @@
     >
       <button class="w-full flex items-center justify-between gap-3" on:click={() => toggleFamily(family.key)}>
         <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-lg bg-surface-2 grid place-items-center shrink-0 overflow-hidden">
+          <div class="w-11 h-11 rounded-lg bg-surface-2 grid place-items-center shrink-0 overflow-hidden">
             <img src={family.icon} alt="" class="w-full h-full object-contain" />
           </div>
           <div class="text-left">
@@ -327,7 +327,7 @@
             >
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-2 min-w-0">
-                  <div class="w-7 h-7 rounded bg-surface-2 grid place-items-center shrink-0 overflow-hidden">
+                  <div class="w-9 h-9 rounded bg-surface-2 grid place-items-center shrink-0 overflow-hidden">
                     <img src={item.icon} alt="" class="w-full h-full object-contain" />
                   </div>
                   <span class="text-[0.85rem] font-semibold text-text-bright">

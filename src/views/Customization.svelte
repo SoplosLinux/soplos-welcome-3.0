@@ -113,6 +113,15 @@
     installedVersion++;
   }
 
+  // When the page opens: one question for every tool, not one program each.
+  async function refreshSoplosTools() {
+    const result = await api.invoke<{ apt: Record<string, boolean> }>("get_package_statuses", {
+      query: { apt: soplosTools.map((tool) => tool.package), flatpak: [], paths: [] },
+    });
+    for (const tool of soplosTools) installedMap[tool.key] = result.apt[tool.package] ?? false;
+    installedVersion++;
+  }
+
   async function onSoplosToolClick(tool: SoplosTool) {
     if (installedMap[tool.key]) {
       await api.invoke("launch_app", { program: tool.command, args: [] });
@@ -194,7 +203,7 @@
       ];
       loaded = true;
     }
-    for (const tool of soplosTools) refreshSoplosToolStatus(tool);
+    refreshSoplosTools();
     refreshLucidglyph();
   });
 </script>

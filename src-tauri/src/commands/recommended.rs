@@ -726,6 +726,7 @@ pub fn install_xodus_nexus(app: tauri::AppHandle) -> Result<u64, String> {
             "-c".to_string(),
             format!(
                 r#"set -e
+{VERIFY_DOWNLOAD_SH}
 mkdir -p "$HOME/AppImages/.icons"
 mkdir -p "$HOME/.local/share/applications"
 echo "Downloading Xodus Nexus..."
@@ -737,7 +738,7 @@ if [ -z "$XODUS_URL" ]; then
     exit 1
 fi
 XODUS_DEST="$HOME/AppImages/Xodus-Nexus.AppImage"
-wget -q -O "$XODUS_DEST.part" "$XODUS_URL"
+soplos_fetch "$XODUS_URL" "$XODUS_DEST.part"
 wget -q -O "$XODUS_DEST.sha512sum" "$XODUS_URL.sha512sum" 2>/dev/null || true
 if [ -s "$XODUS_DEST.sha512sum" ] && [ "$(wc -c < "$XODUS_DEST.sha512sum")" -le 1024 ] && grep -qE "^[0-9a-fA-F]{{128}}" "$XODUS_DEST.sha512sum"; then
     if ! (cd "$HOME/AppImages" && echo "$(awk '{{print $1}}' "$XODUS_DEST.sha512sum")  $(basename "$XODUS_DEST.part")" | sha512sum -c - >/dev/null 2>&1); then
@@ -1425,7 +1426,8 @@ echo "OpenCode CLI removed.""#
 #[tauri::command]
 pub fn install_ollama() -> u64 {
     start_pkexec_job(
-        r#"set -e
+        VERIFY_DOWNLOAD_SH.to_string()
+            + r#"set -e
 export DEBIAN_FRONTEND=noninteractive
 apt-get install -y curl zstd
 BASE="https://github.com/ollama/ollama/releases/latest/download"
@@ -1433,7 +1435,7 @@ FILE="ollama-linux-amd64.tar.zst"
 TMP=$(mktemp -d /var/tmp/soplos-ollama.XXXXXX)
 trap 'rm -rf "$TMP"' EXIT
 echo "Downloading Ollama (about 1.5 GB)..."
-curl -fsSL -o "$TMP/$FILE" "$BASE/$FILE"
+soplos_fetch "$BASE/$FILE" "$TMP/$FILE"
 curl -fsSL -o "$TMP/sha256sum.txt" "$BASE/sha256sum.txt"
 EXPECTED=$(awk -v f="./$FILE" '$2 == f {print $1}' "$TMP/sha256sum.txt")
 if [ -z "$EXPECTED" ]; then
@@ -1475,7 +1477,6 @@ UNIT
 systemctl daemon-reload
 systemctl enable --now ollama
 echo "Ollama installed and running on 127.0.0.1:11434. Run: ollama run <model>""#
-            .to_string(),
     )
 }
 

@@ -278,7 +278,7 @@ org.freedesktop.Platform.VulkanLayer.gamescope//25.08 \
 org.winehq.Wine.DLLs.dxvk//stable-23.08 \
 org.freedesktop.Platform.VulkanLayer.vkBasalt//25.08";
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_mangohud_installed() -> bool {
     Command::new("flatpak")
         .args(["info", "io.github.benjamimgois.goverlay"])
@@ -364,7 +364,7 @@ echo "RyzenAdj removed."
 // real /usr/bin/vulkaninfo, so it never has this bug — it just needs
 // vulkan-tools present to provide that binary at all.
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_lutris_flatpak_user_installed() -> bool {
     Command::new("flatpak")
         .args(["info", "--user", "net.lutris.Lutris"])
@@ -373,7 +373,7 @@ pub fn is_lutris_flatpak_user_installed() -> bool {
         .unwrap_or(false)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_lutris_flatpak_system_installed() -> bool {
     Command::new("flatpak")
         .args(["info", "--system", "net.lutris.Lutris"])

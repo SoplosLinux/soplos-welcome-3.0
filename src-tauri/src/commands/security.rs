@@ -21,7 +21,7 @@ fn run_stdout(program: &str, args: &[&str]) -> String {
         .unwrap_or_default()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn detect_filesystem() -> String {
     let fs = run_stdout("findmnt", &["-n", "-o", "FSTYPE", "/"]);
     if fs.is_empty() {
@@ -72,7 +72,7 @@ pub fn launch_privileged_app(program: String) -> Result<(), String> {
 
 // === Portmaster (application firewall, .deb from Safing's own update index) ===
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_portmaster_installed() -> bool {
     super::drivers::is_package_installed("portmaster") || std::path::Path::new("/opt/safing/portmaster").exists()
 }
@@ -228,7 +228,7 @@ echo "Uninstallation complete."
 
 // === Kudu (.deb from its latest GitHub release) ===
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_kudu_installed() -> bool {
     super::drivers::is_package_installed("kudu") || std::path::Path::new("/opt/Kudu").is_dir()
 }

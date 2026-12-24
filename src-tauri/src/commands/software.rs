@@ -6,11 +6,12 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
+use crate::utils::progress::{Line, Progress};
 use crate::utils::{is_valid_flatpak_id, is_valid_pkg_list, is_valid_pkg_name};
 
 static NEXT_JOB_ID: AtomicU64 = AtomicU64::new(1);
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JobStatus {
     running: bool,
@@ -22,6 +23,11 @@ pub struct JobStatus {
     // then, only if the user confirms, `apt upgrade -y`) instead of asking
     // for the password again for the second step.
     waiting_confirmation: bool,
+    // From 0 to 1, or None when the job gives no percentage. Filled by
+    // poll_job from the lines read so far.
+    progress: Option<f32>,
+    #[serde(skip)]
+    reader: Progress,
 }
 
 static JOBS: Mutex<Option<HashMap<u64, JobStatus>>> = Mutex::new(None);
@@ -45,7 +51,19 @@ fn job_stdin() -> std::sync::MutexGuard<'static, Option<HashMap<u64, std::proces
 
 fn append_output_line(id: u64, line: &str) {
     if let Some(job) = jobs().as_mut().unwrap().get_mut(&id) {
-        job.output.push_str(line);
+        let text = match job.reader.read(line) {
+            Line::Status(before) if before.is_empty() => return,
+            Line::Status(before) => before,
+            Line::Bar { replaces } => {
+                if replaces {
+                    let end = job.output.trim_end_matches('\n').rfind('\n').map_or(0, |at| at + 1);
+                    job.output.truncate(end);
+                }
+                line.to_string()
+            }
+            Line::Text => line.to_string(),
+        };
+        job.output.push_str(&text);
         job.output.push('\n');
     }
 }
@@ -69,6 +87,7 @@ pub(crate) fn start_job(program: &str, args: Vec<String>) -> u64 {
             success: false,
             output: String::new(),
             waiting_confirmation: false,
+            ..Default::default()
         },
     );
 
@@ -90,6 +109,7 @@ pub(crate) fn start_job(program: &str, args: Vec<String>) -> u64 {
                         success: false,
                         output: e.to_string(),
                         waiting_confirmation: false,
+                        ..Default::default()
                     },
                 );
                 return;
@@ -159,6 +179,7 @@ pub(crate) fn failed_job(message: String) -> u64 {
             success: false,
             output: message,
             waiting_confirmation: false,
+            ..Default::default()
         },
     );
     id
@@ -190,6 +211,7 @@ fn start_confirmable_pkexec_job(pre: String) -> u64 {
             success: false,
             output: String::new(),
             waiting_confirmation: false,
+            ..Default::default()
         },
     );
 
@@ -208,6 +230,7 @@ fn start_confirmable_pkexec_job(pre: String) -> u64 {
                         success: false,
                         output: format!("Could not prepare privileged script: {e}"),
                         waiting_confirmation: false,
+                        ..Default::default()
                     },
                 );
                 return;
@@ -231,6 +254,7 @@ fn start_confirmable_pkexec_job(pre: String) -> u64 {
                         success: false,
                         output: e.to_string(),
                         waiting_confirmation: false,
+                        ..Default::default()
                     },
                 );
                 return;
@@ -306,17 +330,21 @@ pub fn poll_job(job_id: u64) -> JobStatus {
         // this is the one and only time it reads a finished job's status —
         // safe to drop it here instead of leaving it in the map forever.
         Some(status) if !status.running => map.remove(&job_id).unwrap(),
-        Some(status) => status.clone(),
+        Some(status) => JobStatus {
+            progress: status.reader.fraction(std::time::Instant::now()),
+            ..status.clone()
+        },
         None => JobStatus {
             running: false,
             success: false,
             output: "Unknown job".to_string(),
             waiting_confirmation: false,
+            ..Default::default()
         },
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_apt_package_installed(package: String) -> bool {
     Command::new("dpkg-query")
         .args(["-W", "-f=${Status}", &package])
@@ -346,7 +374,7 @@ pub struct PackageStatusResult {
 /// every name at once (50 packages: 1.04 s one by one vs 0.023 s batched).
 /// Same semantics as is_apt_package_installed / is_flatpak_installed /
 /// check_path_exists: anything unknown, invalid or absent is simply false.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_package_statuses(query: PackageStatusQuery) -> PackageStatusResult {
     let mut apt: HashMap<String, bool> = query.apt.iter().map(|p| (p.clone(), false)).collect();
     let valid_apt: Vec<&String> = query.apt.iter().filter(|p| is_valid_pkg_name(p)).collect();
@@ -403,7 +431,7 @@ pub fn uninstall_apt_packages(packages: String) -> Result<u64, String> {
     Ok(start_pkexec_job(format!("apt remove -y {packages} && echo \"Removal complete.\"")))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_snap_installed(name: String) -> bool {
     Command::new("snap")
         .args(["list", &name])
@@ -429,7 +457,7 @@ pub fn uninstall_snap(name: String) -> Result<u64, String> {
     Ok(start_pkexec_job(format!("snap remove {name}")))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_flatpak_installed(app_id: String) -> bool {
     Command::new("flatpak")
         .args(["info", &app_id])
@@ -451,7 +479,7 @@ pub fn uninstall_flatpak(app_id: String) -> u64 {
 // Which scope (if any) an app is actually installed in — needed since a
 // plain `flatpak info` without --user/--system can't tell you which one
 // matched, and uninstalling from the wrong scope is a silent no-op.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn flatpak_app_scope(app_id: String) -> Option<String> {
     if Command::new("flatpak")
         .args(["info", "--user", &app_id])
@@ -508,7 +536,7 @@ pub fn uninstall_flatpak_scoped(app_id: String, scope: String) -> Result<u64, St
 // system-wide — what Bazaar leaves behind, since it moves Flathub to the
 // system level), "both" (caller should let the person pick), or "missing"
 // (no flatpak / no Flathub anywhere).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn flatpak_state() -> String {
     if Command::new("flatpak").arg("--version").output().is_err() {
         return "missing".to_string();
@@ -715,7 +743,7 @@ fn snap_updates() -> Vec<String> {
         .collect()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn check_upgradable() -> Result<UpgradableSet, String> {
     let output = Command::new("apt")
         .args(["list", "--upgradable"])

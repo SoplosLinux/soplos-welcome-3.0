@@ -9,7 +9,7 @@ use std::process::Command;
 
 use super::software::start_pkexec_job;
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_lucidglyph_installed() -> bool {
     std::path::Path::new("/usr/local/share/lucidglyph/version").exists()
 }

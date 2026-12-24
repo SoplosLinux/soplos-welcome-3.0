@@ -71,9 +71,26 @@
     brokenXanmodRepo = await api.invoke<boolean>("has_broken_xanmod_repo");
   }
 
-  async function refreshMicrocode() {
+  async function detectMicrocode() {
     cpuVendor = await api.invoke<string | null>("get_cpu_vendor");
     microcodePackage = cpuVendor === "intel" ? "intel-microcode" : cpuVendor === "amd" ? "amd64-microcode" : "";
+  }
+
+  // When the page opens: one question for its packages, not one program each.
+  async function refreshPackages() {
+    await detectMicrocode();
+    const apt = ["soplos-kernel-installer", "linux-image-liquorix-amd64", ...(microcodePackage ? [microcodePackage] : [])];
+    const result = await api.invoke<{ apt: Record<string, boolean> }>("get_package_statuses", {
+      query: { apt, flatpak: [], paths: [] },
+    });
+    kernelInstallerInstalled = result.apt["soplos-kernel-installer"] ?? false;
+    liquorixInstalled = result.apt["linux-image-liquorix-amd64"] ?? false;
+    if (microcodePackage) microcodeInstalled = result.apt[microcodePackage] ?? false;
+    liquorixInUse = await api.invoke<boolean>("is_kernel_in_use", { needle: "liquorix" });
+  }
+
+  async function refreshMicrocode() {
+    await detectMicrocode();
     if (microcodePackage) {
       microcodeInstalled = await api.invoke<boolean>("is_apt_package_installed", { package: microcodePackage });
     }
@@ -137,9 +154,7 @@
   onMount(() => {
     refreshKernelInfo();
     refreshBrokenRepo();
-    refreshMicrocode();
-    refreshKernelInstaller();
-    refreshLiquorix();
+    refreshPackages();
     refreshXanmod();
     refreshDebianKernels();
     refreshRepoStatus();

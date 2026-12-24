@@ -112,7 +112,7 @@ fn bootloader_of(limine_soplos: bool, loader_info: &str) -> &'static str {
 /// Customization and Security grey out what belongs to the other two. It does
 /// not look for the folder on the ESP as soplos_bootloader does: the installer
 /// mounts it for root only, and the window runs as the user.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_bootloader() -> String {
     // The variable is UTF-16 after four bytes of attributes.
     let info = std::fs::read(LOADER_INFO).unwrap_or_default();

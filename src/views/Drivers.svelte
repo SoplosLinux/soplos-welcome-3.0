@@ -301,20 +301,23 @@
   const installedMap: Record<string, boolean> = {};
   let installedVersion = 0; // bumped to force the template to re-read installedMap
 
-  async function refreshItemStatus(item: DriverItem) {
-    if (!item.packages) return;
+  // One question for the packages of every item, not one program per package.
+  async function refreshItems(items: DriverItem[]) {
     // Items like Radeon, Bluetooth or DaVinci Extras list several packages —
     // checking only the first one let the badge/toggle say "Installed" while
     // the rest of the group was actually missing. All of them must be
     // present for this to count as installed.
-    const packages = item.packages.split(" ").filter(Boolean);
-    const results = await Promise.all(packages.map((pkg) => api.invoke<boolean>("is_apt_package_installed", { package: pkg })));
-    installedMap[item.label] = results.every(Boolean);
+    const packagesOf = (item: DriverItem) => (item.packages ?? "").split(" ").filter(Boolean);
+    const apt = [...new Set(items.flatMap(packagesOf))];
+    if (apt.length === 0) return;
+    const result = await api.invoke<{ apt: Record<string, boolean> }>("get_package_statuses", {
+      query: { apt, flatpak: [], paths: [] },
+    });
+    for (const item of items) {
+      const packages = packagesOf(item);
+      if (packages.length > 0) installedMap[item.label] = packages.every((pkg) => result.apt[pkg]);
+    }
     installedVersion++;
-  }
-
-  function refreshFamilyStatus(items: DriverItem[]) {
-    for (const item of items) refreshItemStatus(item);
   }
 
   let oneapiInstalled = false;
@@ -389,11 +392,7 @@
   }
 
   onMount(() => {
-    refreshFamilyStatus(amdItems);
-    refreshFamilyStatus(wifiItems);
-    refreshFamilyStatus(vmItems);
-    refreshFamilyStatus(nvidiaExtraItems);
-    refreshItemStatus(printerItem);
+    refreshItems([...amdItems, ...wifiItems, ...vmItems, ...nvidiaExtraItems, printerItem]);
     refreshOneapiStatus();
     refreshCuda12Status();
     refreshVboxStatus();
@@ -404,7 +403,7 @@
     if (!item.packages) return;
     const installed = installedMap[item.label];
     await runTracked(installed ? "uninstall_apt_packages" : "install_apt_packages", { packages: item.packages });
-    await refreshItemStatus(item);
+    await refreshItems([item]);
   }
 
   async function toggleVbox() {
@@ -421,13 +420,13 @@
   async function runRocmInstall(mode: "opencl" | "full") {
     confirmRocm = null;
     await runTracked("install_rocm", { mode });
-    refreshFamilyStatus(amdItems);
+    refreshItems(amdItems);
   }
 
   async function runRocmUninstall() {
     confirmRocmUninstall = false;
     await runTracked("uninstall_rocm");
-    refreshFamilyStatus(amdItems);
+    refreshItems(amdItems);
   }
 
   function handleFamilyItemClick(item: DriverItem) {

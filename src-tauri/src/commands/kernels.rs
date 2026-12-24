@@ -30,7 +30,7 @@ pub struct KernelInfo {
     uptime: String,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_kernel_info() -> KernelInfo {
     let kernel = run_stdout("uname", &["-r"]);
     let arch = run_stdout("uname", &["-m"]);
@@ -58,7 +58,7 @@ pub fn get_kernel_info() -> KernelInfo {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_kernel_in_use(needle: String) -> bool {
     run_stdout("uname", &["-r"]).contains(&needle)
 }
@@ -203,7 +203,7 @@ pub struct XanmodStatus {
     variants: Vec<XanmodVariant>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_xanmod_status() -> XanmodStatus {
     let running = run_stdout("uname", &["-r"]);
     let in_use = running.contains("xanmod");
@@ -371,7 +371,7 @@ pub struct CleanKernelsPreview {
     remove: Vec<String>,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn preview_clean_kernels() -> CleanKernelsPreview {
     let current = run_stdout("uname", &["-r"]);
     let dpkg_out = Command::new("dpkg")
@@ -506,7 +506,7 @@ const SOPLOS_KERNELS_REPO_URL: &str = "https://raw.githubusercontent.com/SoplosL
 const SOPLOS_KERNELS_GPG_URL: &str = "https://raw.githubusercontent.com/SoplosLinux/soplos-kernels/main/public.key";
 const SOPLOS_KERNELS_GPG_FILE: &str = "/usr/share/keyrings/soplos-kernels.gpg";
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn is_soplos_kernels_repo_installed() -> bool {
     std::path::Path::new(SOPLOS_KERNELS_REPO_FILE).exists()
 }
@@ -705,7 +705,7 @@ fn parse_apt_policy_batch(output: &str) -> std::collections::HashMap<String, (St
     map
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_soplos_kernels() -> Vec<SoplosKernelPkg> {
     let names = match Command::new("apt-cache").args(["pkgnames", "linux-soplos"]).output() {
         Ok(o) => String::from_utf8_lossy(&o.stdout).to_string(),
@@ -859,7 +859,7 @@ pub struct DebianKernelPackage {
     pub in_use: bool,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_debian_kernels() -> Vec<DebianKernelPackage> {
     let running = run_stdout("uname", &["-r"]);
     let debian_meta = [

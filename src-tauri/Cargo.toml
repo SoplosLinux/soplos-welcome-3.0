@@ -1,6 +1,6 @@
 [package]
 name = "soplos-welcome"
-version = "3.0.1-4"
+version = "3.0.1-5"
 description = "Soplos Welcome"
 authors = ["Sergi Perich <info@soploslinux.com>"]
 license = "GPL-3.0-or-later"
@@ -33,6 +33,8 @@ flate2 = "1"
 tar = "0.4"
 base64 = "0.23"
 ureq = "3"
+# The version Tauri already uses: only to know when the GTK theme changes.
+gtk = "0.18"
 
 [profile.release]
 panic = "abort"

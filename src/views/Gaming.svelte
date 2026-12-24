@@ -8,7 +8,7 @@
   import TerminalOutput from "../components/TerminalOutput.svelte";
   import { Undo2, ChevronDown, Cpu, MemoryStick, CircuitBoard, Zap } from "lucide-svelte";
 
-  type DesktopKind = "gnome" | "kde" | "xfce";
+  type DesktopKind = "gnome" | "kde" | "xfce" | "sway" | "other";
 
   interface HardwareSummary {
     cpu: { model: string; cores: number; threads: number };
@@ -329,7 +329,7 @@
   }
 
   // === Wallpapers ===
-  let desktop: DesktopKind = "xfce";
+  let desktop: DesktopKind = "other";
   let infoMessage = "";
   let flatpakScopeChoice: { name: string; resolve: (scope: "user" | "system") => void } | null = null;
 
@@ -347,7 +347,9 @@
     const lower = raw.toLowerCase();
     if (lower.includes("gnome")) return "gnome";
     if (lower.includes("kde") || lower.includes("plasma")) return "kde";
-    return "xfce";
+    if (lower.includes("xfce")) return "xfce";
+    if (lower.includes("sway")) return "sway";
+    return "other";
   }
 
   async function installWallpapers() {
@@ -359,8 +361,9 @@
 
   onMount(async () => {
     try {
-      const info = await api.invoke<{ desktop: string }>("get_system_info");
-      desktop = detectDesktopKind(info.desktop);
+      // The same detection as the footer of the window.
+      const env = await api.invoke<{ desktopEnvironment: string }>("get_environment_info");
+      desktop = detectDesktopKind(env.desktopEnvironment);
     } catch (error) {
       console.error("Failed to detect desktop environment", error);
     }
@@ -437,7 +440,7 @@
   <div class="bg-surface border border-border rounded p-4 transition-all {expanded === 'optimizations' ? 'md:col-span-2' : ''}">
     <button class="w-full flex items-center justify-between gap-3" on:click={() => toggleFamily("optimizations")}>
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-surface-2 grid place-items-center shrink-0 overflow-hidden">
+        <div class="w-11 h-11 rounded-lg bg-surface-2 grid place-items-center shrink-0 overflow-hidden">
           <img src="/assets/icons/gaming/gamemode.png" alt="" class="w-full h-full object-contain" />
         </div>
         <div class="text-left">
@@ -457,7 +460,7 @@
             on:click={() => toggleOptimization(item)}
           >
             <div class="flex items-center gap-2">
-              <div class="w-7 h-7 rounded bg-surface-2 grid place-items-center shrink-0 overflow-hidden">
+              <div class="w-9 h-9 rounded bg-surface-2 grid place-items-center shrink-0 overflow-hidden">
                 <img src={item.icon} alt="" class="w-full h-full object-contain" />
               </div>
               <span class="text-[0.85rem] font-semibold text-text-bright">{$_(`gaming.optimizations.${item.key}.label`)}</span>
@@ -485,7 +488,7 @@
           on:click={applyLutrisFix}
         >
           <div class="flex items-center gap-2">
-            <div class="w-7 h-7 rounded bg-surface-2 grid place-items-center shrink-0 overflow-hidden">
+            <div class="w-9 h-9 rounded bg-surface-2 grid place-items-center shrink-0 overflow-hidden">
               <img src="/assets/icons/gaming/lutris.png" alt="" class="w-full h-full object-contain" />
             </div>
             <span class="text-[0.85rem] font-semibold text-text-bright">{$_("gaming.lutrisFixTitle")}</span>
@@ -509,7 +512,7 @@
   <div class="bg-surface border border-border rounded p-4 transition-all {expanded === 'launchers' ? 'md:col-span-2' : ''}">
     <button class="w-full flex items-center justify-between gap-3" on:click={() => toggleFamily("launchers")}>
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-surface-2 grid place-items-center shrink-0 overflow-hidden">
+        <div class="w-11 h-11 rounded-lg bg-surface-2 grid place-items-center shrink-0 overflow-hidden">
           <img src="/assets/icons/gaming/steam.png" alt="" class="w-full h-full object-contain" />
         </div>
         <div class="text-left">
@@ -549,7 +552,7 @@
   <div class="bg-surface border border-border rounded p-4 transition-all {expanded === 'customization' ? 'md:col-span-2' : ''}">
     <button class="w-full flex items-center justify-between gap-3" on:click={() => toggleFamily("customization")}>
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-surface-2 grid place-items-center shrink-0 overflow-hidden">
+        <div class="w-11 h-11 rounded-lg bg-surface-2 grid place-items-center shrink-0 overflow-hidden">
           <img src="/assets/icons/gaming/openrgb.png" alt="" class="w-full h-full object-contain" />
         </div>
         <div class="text-left">

@@ -8,72 +8,35 @@ export const terminalLines = writable<string[]>([]);
 // TerminalOutput.svelte) so the toggle button can sit next to a view's own
 // action buttons instead of being pinned under the terminal box itself.
 export const terminalExpanded = writable(false);
-// Real progress fraction (0-1) parsed from the command's own output (e.g.
-// dpkg's "Leyendo la base de datos ... 45%"), or null when the current
-// output gives no percentage to go on — the bar falls back to an
-// indeterminate animation in that case instead of pretending to know.
+// Real progress fraction (0-1), as apt, flatpak or the download say it (read in
+// src-tauri/src/utils/progress.rs), or null when the current step gives no
+// percentage — the bar falls back to an indeterminate animation in that case
+// instead of pretending to know.
 export const progressFraction = writable<number | null>(null);
+
+// True for a moment after a job ends well: the bar is shown full, so even a job
+// that takes no time (removing a Flatpak) is seen to end. It does not hold
+// isRunning, so the next job can start at once.
+export const justFinished = writable(false);
+const FINISHED_MS = 900;
+let finishedTimer: ReturnType<typeof setTimeout> | undefined;
+
+function showFinished(success: boolean) {
+  clearTimeout(finishedTimer);
+  justFinished.set(success);
+  if (success) finishedTimer = setTimeout(() => justFinished.set(false), FINISHED_MS);
+}
 
 interface JobStatus {
   running: boolean;
   success: boolean;
   output: string;
   waitingConfirmation: boolean;
+  progress: number | null;
 }
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-// Only lines that actually look like a progress bar: wget's "  45%[...]"
-// (percent near the start of the line) or dpkg/apt/flatpak's
-// "Progress: [ 45%]" / "Progreso: [ 45%]". A bare "N%" anywhere else in the
-// output (e.g. an unrelated "CPU usage: 12%" line a script might print) is
-// deliberately NOT matched — that used to make the bar jump around or look
-// stalled on output that had nothing to do with actual progress.
-const PROGRESS_LINE_PATTERN = /(?:^\s*(\d{1,3})%|[Pp]rogres[so]:?\s*\[\s*(\d{1,3})%\s*\])/;
-
-// apt's own end-of-resolution summary line, across the formats seen in the
-// wild: modern apt's localized "Resumen: Actualizando: 0, Instalando: 2,
-// Eliminando: 1, no actualizando: 20" and the classic English
-// "2 upgraded, 3 newly installed, 1 to remove". Each captures the three
-// package counts regardless of which of the two forms apt printed.
-const SUMMARY_PATTERNS = [
-  /Actualizando:\s*(\d+),\s*Instalando:?\s*(\d+),\s*Eliminando:\s*(\d+)/i,
-  /(\d+)\s+upgraded,\s+(\d+)\s+newly installed,\s+(\d+)\s+to remove/i,
-];
-
-// Lines dpkg prints once per package while it unpacks/configures it — used
-// as the numerator against the total from the summary line above.
-const PACKAGE_STEP_PATTERN =
-  /^(Unpacking|Desempaquetando|Preparando para desempaquetar|Setting up|Configurando)\b/;
-
-function estimateFraction(output: string): number | null {
-  const lines = output.split("\n");
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const match = lines[i].match(PROGRESS_LINE_PATTERN);
-    if (match) {
-      const value = Number(match[1] ?? match[2]);
-      return Math.min(100, Math.max(0, value)) / 100;
-    }
-  }
-
-  let total = 0;
-  for (const pattern of SUMMARY_PATTERNS) {
-    const match = output.match(pattern);
-    if (match) {
-      total = Number(match[1]) + Number(match[2]) + Number(match[3]);
-      break;
-    }
-  }
-  if (total <= 0) {
-    return null;
-  }
-
-  const steps = output.split("\n").filter((line) => PACKAGE_STEP_PATTERN.test(line.trim())).length;
-  // Each package produces roughly two steps (unpack + configure, or the
-  // Desempaquetando/Preparando pair on removal), so divide by total*2.
-  return Math.min(1, steps / (total * 2));
 }
 
 // Scrolls the terminal panel into view the first time it actually has
@@ -110,7 +73,6 @@ function applyOutput(output: string, base: string[] = []) {
     scrollToTerminal();
   }
   terminalLines.set([...base, ...lines]);
-  progressFraction.set(estimateFraction(output));
 }
 
 // Starts the job (a fast call that only spawns a background thread in Rust
@@ -136,6 +98,7 @@ export async function runTracked(
   scrolledForCurrentJob = !!options?.append;
   terminalLines.set(base);
   progressFraction.set(null);
+  showFinished(false);
   isRunning.set(true);
   terminalExpanded.set(true);
   try {
@@ -144,8 +107,10 @@ export async function runTracked(
     while (true) {
       await sleep(300);
       const status = await invoke<JobStatus>("poll_job", { jobId });
+      progressFraction.set(status.progress);
       applyOutput(status.output, base);
       if (!status.running) {
+        showFinished(status.success);
         return status.success;
       }
     }
@@ -183,6 +148,7 @@ export async function runConfirmableUpdate(
   scrolledForCurrentJob = false;
   terminalLines.set([]);
   progressFraction.set(null);
+  showFinished(false);
   isRunning.set(true);
   terminalExpanded.set(true);
   try {
@@ -192,6 +158,7 @@ export async function runConfirmableUpdate(
     while (true) {
       await sleep(300);
       const status = await invoke<JobStatus>("poll_job", { jobId });
+      progressFraction.set(status.progress);
       applyOutput(status.output);
       if (status.waitingConfirmation && !confirmed) {
         confirmed = true;
@@ -199,6 +166,7 @@ export async function runConfirmableUpdate(
         await invoke("confirm_pending_job", { jobId, selection });
       }
       if (!status.running) {
+        showFinished(status.success);
         return status.success;
       }
     }

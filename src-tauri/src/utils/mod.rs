@@ -1,3 +1,5 @@
+pub mod progress;
+
 use std::fs;
 use std::process::Command;
 
@@ -50,9 +52,36 @@ fn detect_virt_via_systemd() -> bool {
 // provider doesn't publish one, it downloads unverified exactly as before;
 // this never turns a working install into a broken one, it only adds real
 // verification where the upstream project already offers the means to.
-pub const VERIFY_DOWNLOAD_SH: &str = r#"verify_and_download() {
+//
+// soplos_fetch downloads one file saying its percentage (read by progress.rs)
+// and ends with the exit code of wget, as a plain wget would.
+pub const VERIFY_DOWNLOAD_SH: &str = r#"soplos_fetch() {
+  {
+    rc=0
+    LC_ALL=C wget --progress=dot:binary -O "$2" "$1" 2>&1 || rc=$?
+    echo "SOPLOS_FETCH_END $rc"
+  } | (
+    last=""
+    rc=1
+    while read -r line; do
+      case "$line" in
+        "SOPLOS_FETCH_END "*) rc="${line##* }" ;;
+        [0-9]*K\ *%*)
+          percent="${line%%\%*}"
+          percent="${percent##* }"
+          if [ "$percent" != "$last" ]; then
+            last="$percent"
+            echo "__SOPLOS_PROGRESS__ $percent"
+          fi
+          ;;
+      esac
+    done
+    exit "$rc"
+  )
+}
+verify_and_download() {
   local url="$1" dest="$2"
-  wget -q -O "$dest" "$url"
+  soplos_fetch "$url" "$dest"
   # Most providers 404 the ".sha256" probe (no per-file checksum published),
   # and wget exits non-zero on that — which silently kills any caller that
   # runs under `set -e` (e.g. install_vbox_extpack) before the presence
